@@ -10,7 +10,7 @@ function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefi
 let runs, replay, frames;
 async function api(url, body) {
   if (url === "/api/meta") {
-    const response = await fetch("./runs.json");
+    const response = await fetch("./runs.json?v=55c405d");
     if (!response.ok) throw Error("Unable to load simulation data.");
     runs = await response.json();
     return runs.meta;
