@@ -45,6 +45,26 @@ function showWorkflow(s,active){
   const el=node("div",undefined,"node "+c);el.append(node("span",symbol,"dot"),node("span",label));$("workflow").append(el);
  }
 }
+// Synthetic WGS84 [latitude, longitude] at each section's downstream end.
+const locations = {
+ SOURCE:[29.7552,-95.4318], S01:[29.7518,-95.4079],
+ S02:[29.7569,-95.3846], S03:[29.7544,-95.3617],
+ S04:[29.7593,-95.3379], S05:[29.7562,-95.3148],
+ S06:[29.7681,-95.3892], S07:[29.7802,-95.3841],
+ S08:[29.7924,-95.3905], S09:[29.7418,-95.3572],
+ S10:[29.7317,-95.3619], S11:[29.7706,-95.3411],
+ S12:[29.7836,-95.3365]
+};
+const center=[29.7604,-95.3698];
+const mapZoom=width=>width<450?11:12;
+function project(id,width,height){
+ const [lat,lon]=locations[id];
+ // Bing embed levels use a 256-pixel world at zoom zero.
+ const scale=256*2**mapZoom(width);
+ const northing=degrees=>Math.asinh(Math.tan(degrees*Math.PI/180))/(2*Math.PI);
+ return {x:width/2+scale*(lon-center[1])/360,
+         y:height/2+scale*(northing(center[0])-northing(lat))};
+}
 function draw(){
  if(!meta)return;
  const canvas=$("circuit"),rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height,dpr=window.devicePixelRatio||1;
@@ -52,8 +72,10 @@ function draw(){
  canvas.width=w*dpr;canvas.height=h*dpr;
  const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
  const assets=meta.assets, s=getState(), risks=new Map((s.prediction?.section_results||[]).map(r=>[r.section_id,r]));
- const pos=(x,y)=>({x:27+x*(w-81)/5,y:35+(3-y)*(h-95)/5});
- const map=new Map(assets.map(a=>[a.section_id,{...pos(a.x,a.y),asset:a}]));map.set("SOURCE",pos(0,0));
+ const pos=(id,x,y)=>$("basemap").checked ? project(id,w,h)
+   : {x:27+x*(w-81)/5,y:35+(3-y)*(h-95)/5};
+ const map=new Map(assets.map(a=>[a.section_id,pos(a.section_id,a.x,a.y)]));
+ map.set("SOURCE",pos("SOURCE",0,0));
  if ($("basemap").checked) {
   // Keep the schematic readable and leave the Bing attribution strip clear.
   ctx.fillStyle="rgba(255,255,255,.4)";
@@ -71,19 +93,26 @@ function draw(){
   if(!p)continue;
   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.lineWidth=3;ctx.strokeStyle=riskColor(r);ctx.stroke();
  }
- const source=map.get("SOURCE");ctx.fillStyle="#29475f";ctx.fillRect(source.x-9,source.y-9,18,18);
+ const source=map.get("SOURCE");
+ points.push({id:"SOURCE",...source});
+ if(selected==="SOURCE"){ctx.strokeStyle="#1b4264";ctx.strokeRect(source.x-13,source.y-13,26,26);}
+ ctx.fillStyle="#29475f";ctx.fillRect(source.x-9,source.y-9,18,18);
  ctx.font="10px sans-serif";ctx.fillText("SOURCE",source.x-17,source.y+22);
  for(let a of assets){
   const p=map.get(a.section_id),r=risks.get(a.section_id)?.[$("riskType").value];
   if(a.section_id===selected){ctx.beginPath();ctx.arc(p.x,p.y,13,0,2*Math.PI);ctx.lineWidth=2;ctx.strokeStyle="#1b4264";ctx.stroke();}
   ctx.beginPath();ctx.arc(p.x,p.y,8,0,2*Math.PI);ctx.fillStyle=riskColor(r);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="white";ctx.stroke();
+  points.push({id:a.section_id,x:p.x,y:p.y});
+  if($("basemap").checked && w<450 && a.section_id!==selected)continue;
+  ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillRect(p.x+9,p.y-16,44,27);
   ctx.fillStyle="#243b52";ctx.font="bold 10px sans-serif";ctx.fillText(a.section_id,p.x+11,p.y-5);
   ctx.font="10px sans-serif";ctx.fillStyle="#536d80";ctx.fillText(Number.isFinite(r)?pct(r):a.customers+" cust.",p.x+11,p.y+8);
-  points.push({id:a.section_id,x:p.x,y:p.y});
  }
+ const coordinates=locations[selected].map(n=>n.toFixed(4)).join(", ");
+ if(selected==="SOURCE")$("detail").textContent="SOURCE · Simulated substation · "+coordinates;
  const a=assets.find(a=>a.section_id===selected),r=risks.get(selected);
  if(a){const wdata=s.weather?.find(x=>x.section_id===selected),g=s.grid?.find(x=>x.section_id===selected);
-  $("detail").textContent=selected+" · "+a.customers+" customers · "+a.age_years+" yrs · vegetation "+pct(a.vegetation)+(wdata?" · wind "+(Number.isFinite(wdata.gust_mph)?wdata.gust_mph.toFixed(1)+" mph":"missing"):"")+(g?" · load "+g.load_pct.toFixed(1)+"%":"")+(r?" · individual failure "+pct(r.failure_probability)+" · interruption "+pct(r.customer_group_interruption_probability):"");
+  $("detail").textContent=selected+" · "+coordinates+" · "+a.customers+" customers · "+a.age_years+" yrs · vegetation "+pct(a.vegetation)+(wdata?" · wind "+(Number.isFinite(wdata.gust_mph)?wdata.gust_mph.toFixed(1)+" mph":"missing"):"")+(g?" · load "+g.load_pct.toFixed(1)+"%":"")+(r?" · individual failure "+pct(r.failure_probability)+" · interruption "+pct(r.customer_group_interruption_probability):"");
  }
 }
 function bar(parent,label,v,color,cls="bar-row"){
@@ -146,7 +175,7 @@ function download(name,data,type){
 }
 $("scenario").addEventListener("change",inputs);$("run").onclick=start;$("approve").onclick=()=>decision(true);$("reject").onclick=()=>decision(false);
 $("riskType").onchange=()=>render();
-$("circuit").addEventListener("click",e=>{const rect=e.target.getBoundingClientRect(),p=points.find(p=>Math.hypot(p.x-e.clientX+rect.left,p.y-e.clientY+rect.top)<17);if(p){selected=p.id;draw();}});
+$("circuit").addEventListener("click",e=>{const rect=e.target.getBoundingClientRect(),p=points.map(p=>({...p,d:Math.hypot(p.x-e.clientX+rect.left,p.y-e.clientY+rect.top)})).sort((a,b)=>a.d-b.d).find(p=>p.d<17);if(p){selected=p.id;draw();}});
 $("csv").onclick=()=>{const p=getState().prediction;if(!p)return;const rows=p.section_results;download("diagnostic_section_risk.csv",["section_id,failure_probability,customer_group_interruption_probability",...rows.map(r=>[r.section_id,r.failure_probability,r.customer_group_interruption_probability].join(","))].join("\n"),"text/csv");};
 $("audit").onclick=()=>download("simulation_audit.json",JSON.stringify(getState(),null,2),"application/json");
 $("report").onclick=()=>{if(getState().status==="approved")download("approved_report.json",JSON.stringify(getState().report,null,2),"application/json");};
@@ -157,7 +186,7 @@ function updateBasemap(){
  if(frame.hidden){frame.removeAttribute("src");return;}
  const w=canvas.clientWidth,h=canvas.clientHeight;
  if(!w||!h)return;
- const url="https://www.bing.com/maps/embed?h="+h+"&w="+w+"&cp=29.7604~-95.3698&lvl=12&typ=d&sty=r&src=SHELL&FORM=MBEDV8";
+ const url="https://www.bing.com/maps/embed?h="+h+"&w="+w+"&cp="+center.join("~")+"&lvl="+mapZoom(w)+"&typ=d&sty=r&src=SHELL&FORM=MBEDV8";
  if(frame.src!==url)frame.src=url;
 }
 $("basemap").onchange=()=>{updateBasemap();draw();};
