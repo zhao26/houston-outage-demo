@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Houston Outage Lab</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<header><div class="brand"><div class="mark">ϟ</div><div><strong>Outage Intelligence</strong><small>LangGraph · HOU-DEMO-01</small></div></div><div class="header-right"><span class="offline"><i></i> Simulation replay</span><span class="tag">24H FORECAST</span></div></header>
+<main>
+<aside>
+  <div class="side-title">Simulation controls</div>
+  <label for="scenario">Weather scenario</label><select id="scenario"></select>
+  <div class="inputs" id="inputs"></div>
+  <button id="run" class="primary">Replay forecast <span>▶</span></button>
+  <div id="review" hidden class="review"><strong>Human review required</strong><p>Inspect the results before approving simulated publication.</p><button id="approve" class="approve">Approve report</button><button id="reject" class="reject">Reject</button></div>
+  <div class="rule"></div><div class="side-title">Agent workflow</div>
+  <div class="side-caption">Supervisor routes every task</div>
+  <div class="workflow" id="workflow"></div>
+  <div class="rule"></div>
+  <div class="side-caption" id="mode"></div><div class="side-caption" id="trackingInfo"></div><a id="mlflowLink" href="#" target="_blank" rel="noopener" hidden>Open MLflow tracking UI ↗</a><div class="side-caption">Fictional feeder · no live grid connection</div>
+</aside>
+<section class="content">
+  <div class="heading"><div><div class="eyebrow">DISTRIBUTION RESILIENCE</div><h1>Houston outage forecast</h1><p id="subtitle">Run a scenario to inspect the agent's decisions and predicted impacts.</p></div><span id="status" class="status idle">Ready</span></div>
+  <div id="alert" class="alert" hidden></div>
+  <div class="kpis">
+    <article><span>Expected customers affected</span><strong id="expected">—</strong><small id="impactPct">of 2,400 customers</small></article>
+    <article><span>Any interruption probability</span><strong id="prob">—</strong><small>At least one section failure</small></article>
+    <article><span>P10–P90 impact range</span><strong id="interval">—</strong><small>Customers · simulated trials</small></article>
+    <article><span>Forecast guardrails</span><strong id="guard">—</strong><small id="guardDetail">Awaiting execution</small></article>
+  </div>
+  <div class="two">
+    <article class="panel circuit-panel"><div class="panel-heading"><div><h2>Feeder risk schematic</h2><p>Click any section to explore its predicted risk.</p></div><select id="riskType" aria-label="Risk metric"><option value="customer_group_interruption_probability">Customer risk</option><option value="failure_probability">Section failure</option></select></div>
+      <div class="canvaswrap"><canvas id="circuit" aria-label="Fictional feeder topology and risk"></canvas></div>
+      <div class="legend"><span><i class="low"></i> 0–25%</span><span><i class="med"></i> 25–50%</span><span><i class="high"></i> 50–75%</span><span><i class="critical"></i> 75–100%</span><span><i class="unknown"></i> No estimate</span></div>
+      <div id="detail" class="detail">Select a section to inspect details.</div>
+    </article>
+    <article class="panel trace-panel"><div class="panel-heading"><div><h2>Execution trace</h2><p>Recorded LangGraph state updates</p></div><span id="traceCount" class="count">0 events</span></div><div class="trace" id="trace" role="log" aria-live="polite"><div class="empty">Run a forecast to see the supervisor route worker nodes.</div></div></article>
+  </div>
+  <div class="two lower">
+    <article class="panel"><div class="panel-heading"><div><h2>Section risk ranking</h2><p id="rankingCaption">Probability of customer group interruption</p></div><button id="csv" class="subtle" disabled>Export CSV</button></div><div id="ranking" class="ranking empty">No prediction yet.</div></article>
+    <article class="panel"><div class="panel-heading"><div><h2>Model monitoring</h2><p>Inputs outside training reference bands</p></div><span id="monitorStatus" class="count">Not run</span></div><div id="monitoring" class="empty">Waiting for the monitoring node.</div><div class="metrics" id="metrics"></div></article>
+  </div>
+  <article class="panel export"><div><h2>Forecast report &amp; audit</h2><p id="reportText">Only a validated, human-approved forecast can be exported as an approved report.</p></div><div><button id="audit" class="subtle" disabled>Download audit JSON</button> <button id="report" class="subtle" disabled>Download approved report</button></div></article>
+  <footer>Simulation only · Fictional network and weather inputs · Not for operational decisions</footer>
+</section>
+</main>
+<script src="./app.js"></script>
+</body></html>
