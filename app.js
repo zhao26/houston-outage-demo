@@ -52,11 +52,19 @@ function draw(){
  canvas.width=w*dpr;canvas.height=h*dpr;
  const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
  const assets=meta.assets, s=getState(), risks=new Map((s.prediction?.section_results||[]).map(r=>[r.section_id,r]));
- const pos=(x,y)=>({x:27+x*(w-81)/5,y:35+(3-y)*(h-78)/5});
+ const pos=(x,y)=>({x:27+x*(w-81)/5,y:35+(3-y)*(h-95)/5});
  const map=new Map(assets.map(a=>[a.section_id,{...pos(a.x,a.y),asset:a}]));map.set("SOURCE",pos(0,0));
+ if ($("basemap").checked) {
+  // Keep the schematic readable and leave the Bing attribution strip clear.
+  ctx.fillStyle="rgba(255,255,255,.4)";
+  ctx.fillRect(0,0,w,h-28);
+  ctx.shadowColor="white";
+  ctx.shadowBlur=4;
+ } else {
  ctx.strokeStyle="#e2e9ef";ctx.lineWidth=1;
  for(let x=0;x<w;x+=22){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
  for(let y=0;y<h;y+=22){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+ }
  points=[];
  for(let a of assets){
   const q=map.get(a.section_id),p=map.get(a.parent_id),r=risks.get(a.section_id)?.[$("riskType").value];
@@ -142,5 +150,20 @@ $("circuit").addEventListener("click",e=>{const rect=e.target.getBoundingClientR
 $("csv").onclick=()=>{const p=getState().prediction;if(!p)return;const rows=p.section_results;download("diagnostic_section_risk.csv",["section_id,failure_probability,customer_group_interruption_probability",...rows.map(r=>[r.section_id,r.failure_probability,r.customer_group_interruption_probability].join(","))].join("\n"),"text/csv");};
 $("audit").onclick=()=>download("simulation_audit.json",JSON.stringify(getState(),null,2),"application/json");
 $("report").onclick=()=>{if(getState().status==="approved")download("approved_report.json",JSON.stringify(getState().report,null,2),"application/json");};
-new ResizeObserver(draw).observe($("circuit"));
+let resizeMapTimer;
+function updateBasemap(){
+ const frame=$("bingMap"), canvas=$("circuit");
+ frame.hidden=!$("basemap").checked;
+ if(frame.hidden){frame.removeAttribute("src");return;}
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ if(!w||!h)return;
+ const url="https://www.bing.com/maps/embed?h="+h+"&w="+w+"&cp=29.7604~-95.3698&lvl=12&typ=d&sty=r&src=SHELL&FORM=MBEDV8";
+ if(frame.src!==url)frame.src=url;
+}
+$("basemap").onchange=()=>{updateBasemap();draw();};
+new ResizeObserver(()=>{
+ draw();
+ clearTimeout(resizeMapTimer);
+ resizeMapTimer=setTimeout(updateBasemap,150);
+}).observe($("circuit"));
 (async()=>{try{meta=await api("/api/meta");for(let s of meta.scenarios){const o=node("option",s.name);o.value=s.id;$("scenario").append(o);}$("scenario").value="storm";$("mode").textContent=meta.mode;inputs();render();}catch(e){showError(e);$("run").disabled=true;}})();
