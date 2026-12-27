@@ -47,16 +47,16 @@ function showWorkflow(s,active){
 }
 // Synthetic WGS84 [latitude, longitude] at each section's downstream end.
 const locations = {
- SOURCE:[29.7552,-95.4318], S01:[29.7518,-95.4079],
- S02:[29.7569,-95.3846], S03:[29.7544,-95.3617],
- S04:[29.7593,-95.3379], S05:[29.7562,-95.3148],
- S06:[29.7681,-95.3892], S07:[29.7802,-95.3841],
- S08:[29.7924,-95.3905], S09:[29.7418,-95.3572],
- S10:[29.7317,-95.3619], S11:[29.7706,-95.3411],
- S12:[29.7836,-95.3365]
+ SOURCE:[42.38119,-71.44720], S01:[42.37974,-71.43525],
+ S02:[42.38191,-71.42360], S03:[42.38085,-71.41215],
+ S04:[42.38293,-71.40025], S05:[42.38162,-71.38870],
+ S06:[42.38667,-71.42590], S07:[42.39182,-71.42335],
+ S08:[42.39700,-71.42655], S09:[42.37550,-71.40990],
+ S10:[42.37120,-71.41225], S11:[42.38773,-71.40185],
+ S12:[42.39326,-71.39955]
 };
-const center=[29.7604,-95.3698];
-const mapZoom=width=>width<450?11:12;
+const center=[42.38340,-71.41620];
+const mapZoom=width=>width<450?12:13;
 function project(id,width,height){
  const [lat,lon]=locations[id];
  // Bing embed levels use a 256-pixel world at zoom zero.
@@ -78,7 +78,7 @@ function draw(){
  map.set("SOURCE",pos("SOURCE",0,0));
  if ($("basemap").checked) {
   // Keep the schematic readable and leave the Bing attribution strip clear.
-  ctx.fillStyle="rgba(255,255,255,.4)";
+  ctx.fillStyle="rgba(255,255,255,.18)";
   ctx.fillRect(0,0,w,h-28);
   ctx.shadowColor="white";
   ctx.shadowBlur=4;
@@ -91,13 +91,13 @@ function draw(){
  for(let a of assets){
   const q=map.get(a.section_id),p=map.get(a.parent_id),r=risks.get(a.section_id)?.[$("riskType").value];
   if(!p)continue;
-  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.lineWidth=3;ctx.strokeStyle=riskColor(r);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.lineWidth=6;ctx.strokeStyle="white";ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=riskColor(r);ctx.stroke();
  }
  const source=map.get("SOURCE");
  points.push({id:"SOURCE",...source});
  if(selected==="SOURCE"){ctx.strokeStyle="#1b4264";ctx.strokeRect(source.x-13,source.y-13,26,26);}
  ctx.fillStyle="#29475f";ctx.fillRect(source.x-9,source.y-9,18,18);
- ctx.font="10px sans-serif";ctx.fillText("SOURCE",source.x-17,source.y+22);
+ ctx.font="10px sans-serif";ctx.strokeStyle="white";ctx.lineWidth=3;ctx.strokeText("SOURCE",source.x-17,source.y+22);ctx.fillText("SOURCE",source.x-17,source.y+22);
  for(let a of assets){
   const p=map.get(a.section_id),r=risks.get(a.section_id)?.[$("riskType").value];
   if(a.section_id===selected){ctx.beginPath();ctx.arc(p.x,p.y,13,0,2*Math.PI);ctx.lineWidth=2;ctx.strokeStyle="#1b4264";ctx.stroke();}
@@ -186,7 +186,7 @@ function updateBasemap(){
  if(frame.hidden){frame.removeAttribute("src");return;}
  const w=canvas.clientWidth,h=canvas.clientHeight;
  if(!w||!h)return;
- const url="https://www.bing.com/maps/embed?h="+h+"&w="+w+"&cp="+center.join("~")+"&lvl="+mapZoom(w)+"&typ=d&sty=r&src=SHELL&FORM=MBEDV8";
+ const url="https://www.bing.com/maps/embed?h="+h+"&w="+w+"&cp="+center.join("~")+"&lvl="+mapZoom(w)+"&typ=d&sty=a&src=SHELL&FORM=MBEDV8";
  if(frame.src!==url)frame.src=url;
 }
 $("basemap").onchange=()=>{updateBasemap();draw();};
